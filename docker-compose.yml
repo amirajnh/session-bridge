@@ -1,0 +1,18 @@
+# Local PostgreSQL database for development.
+# Start:  docker compose up -d
+# Stop:   docker compose down
+# (Development only: change the password before using this anywhere else.)
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: sessionbridge
+      POSTGRES_PASSWORD: sessionbridge
+      POSTGRES_DB: sessionbridge
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

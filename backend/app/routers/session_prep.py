@@ -1,51 +1,37 @@
-"""The core idea of SessionBridge: before each therapy session, collect what
-happened since the last one into a short overview the patient can review."""
+"""Session prep: YOUR TASK (the core idea of SessionBridge).
 
-from datetime import datetime, timedelta, timezone
+Before each therapy session, collect what happened since the last one into a
+short overview the patient can review. The response shape is already defined
+in schemas.SessionPrep.
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select
+Check your work with:  pytest tests/test_session_prep.py
+"""
+
+from datetime import datetime, timedelta, timezone  # noqa: F401
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select  # noqa: F401
 from sqlalchemy.orm import Session
 
-from .. import models, schemas
+from .. import models, schemas  # noqa: F401
 from ..database import get_db
 
 router = APIRouter(prefix="/api/session-prep", tags=["session prep"])
 
 
-def _average(values: list[int]) -> float | None:
-    return round(sum(values) / len(values), 1) if values else None
-
-
-def _as_utc(value: datetime) -> datetime:
-    # SQLite returns naive datetimes; treat them as UTC.
-    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-
-
 @router.get("", response_model=schemas.SessionPrep)
 def session_prep(since: datetime | None = None, db: Session = Depends(get_db)):
-    """Summary since `since` (default: the last 7 days)."""
-    since = _as_utc(since) if since else datetime.now(timezone.utc) - timedelta(days=7)
+    """Summary of everything since `since` (default: the last 7 days).
 
-    moods = db.scalars(
-        select(models.MoodEntry).where(models.MoodEntry.created_at >= since)
-    ).all()
-    journal = db.scalars(
-        select(models.JournalEntry)
-        .where(models.JournalEntry.created_at >= since)
-        .order_by(models.JournalEntry.created_at)
-    ).all()
-
-    lowest = min(moods, key=lambda m: m.mood) if moods else None
-    shared = [entry for entry in journal if entry.share_with_therapist]
-
-    return schemas.SessionPrep(
-        since=since,
-        check_in_count=len(moods),
-        average_mood=_average([m.mood for m in moods]),
-        average_energy=_average([m.energy for m in moods]),
-        average_anxiety=_average([m.anxiety for m in moods]),
-        lowest_mood_day=lowest.created_at if lowest else None,
-        shared_journal_entries=shared,
-        private_journal_count=len(journal) - len(shared),
-    )
+    Steps:
+    1. If `since` is None, use "now minus 7 days" (in UTC).
+    2. Load all MoodEntry rows with created_at >= since.
+    3. Load all JournalEntry rows with created_at >= since.
+    4. Calculate the averages (rounded to 1 decimal, None if there are no check-ins)
+       and find the check-in with the lowest mood.
+    5. Only SHARED journal entries go into `shared_journal_entries`.
+       Private ones are only counted (`private_journal_count`), never shown.
+    6. Return a schemas.SessionPrep(...)
+    """
+    # TODO
+    raise HTTPException(status_code=501, detail="Not implemented yet")
